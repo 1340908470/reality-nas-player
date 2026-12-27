@@ -19,13 +19,13 @@ import androidx.compose.ui.unit.dp
 import com.pico.spatial.ui.design.Icon
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.design.menu.Menu
 import com.pico.spatial.ui.design.menu.MenuItem
 import com.pico.spatial.ui.design.menu.rememberMenuPositionProvider
 import com.pico.spatial.ui.design.windows.popup.HorizontalPlacement
 import com.pico.spatial.ui.design.windows.popup.VerticalPlacement
 import com.pico.spatial.ui.platform.LocalAudioEffectPlayer
 import com.pico.spatial.ui.platform.SpatialSoundEffect
-import com.therealityteam.videoplayer.ui.theme.LibraryMenu
 import com.therealityteam.videoplayer.R
 import com.therealityteam.videoplayer.data.model.MediaItem
 import com.therealityteam.videoplayer.platform.DeepLink
@@ -133,7 +133,7 @@ private fun CardMenu(group: MediaGroup, entry: ContinueWatching.Entry?, actions:
         }
         return
     }
-    LibraryMenu(
+    Menu(
         onDismissRequest = onDismiss,
         positionProvider = rememberMenuPositionProvider(
             horizontalPlacement = HorizontalPlacement.center(),

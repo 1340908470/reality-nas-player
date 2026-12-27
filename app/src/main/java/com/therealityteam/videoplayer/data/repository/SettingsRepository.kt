@@ -138,7 +138,6 @@ data class AppSettings(
     val deviceId: String = "",
     /** What the other devices call this one; "" is the headset's own name. */
     val deviceName: String = "",
-    val libraryTheme: LibraryThemeMode = LibraryThemeMode.SYSTEM,
     val featured: FeaturedSettings = FeaturedSettings(),
 )
 
@@ -251,7 +250,6 @@ class JsonSettingsRepository(context: Context) : SettingsRepository {
             deviceId = o.optString("deviceId", ""),
             deviceName = o.optString("deviceName", ""),
             featured = o.optJSONObject("featured")?.readFeatured() ?: FeaturedSettings(),
-            libraryTheme = LibraryThemeMode.read(o.optString("libraryTheme")),
         )
     }.getOrDefault(AppSettings())
 
@@ -301,7 +299,6 @@ class JsonSettingsRepository(context: Context) : SettingsRepository {
             .put("deviceId", _settings.value.deviceId)
             .put("deviceName", _settings.value.deviceName)
             .put("featured", _settings.value.featured.toJson())
-            .put("libraryTheme", _settings.value.libraryTheme.key)
         com.therealityteam.videoplayer.util.DurableFile.write(file, o.toString())
     }
 }

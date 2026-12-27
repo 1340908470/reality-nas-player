@@ -37,7 +37,6 @@ import com.pico.spatial.ui.design.TitleAlignment
 import com.pico.spatial.ui.design.TitleBar
 import com.pico.spatial.ui.foundation.tooltip
 import com.pico.spatial.ui.design.PicoTheme
-import com.therealityteam.videoplayer.ui.theme.LibraryAlertDialog
 import com.therealityteam.videoplayer.R
 import com.therealityteam.videoplayer.data.model.MediaItem
 import com.therealityteam.videoplayer.data.model.MediaSourceConfig
@@ -325,7 +324,7 @@ private fun FolderDownload(files: List<MediaItem>) {
         val free = remember {
             runCatching { dl.downloader.dir.mkdirs(); android.os.StatFs(dl.downloader.dir.path).availableBytes }.getOrDefault(0L)
         }
-        LibraryAlertDialog(
+        com.pico.spatial.ui.design.windows.AlertDialog(
             onDismissRequest = { ask = false },
             title = { Text(pluralStringResource(R.plurals.dl_folder_q, todo.size, todo.size)) },
             content = { Text(stringResource(R.string.dl_folder_body, android.text.format.Formatter.formatShortFileSize(ctx, free))) },

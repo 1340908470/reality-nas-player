@@ -1,9 +1,6 @@
 package com.therealityteam.videoplayer.ui.library
 
 import android.content.Context
-import com.therealityteam.videoplayer.ui.theme.LibraryAlertDialog
-import com.therealityteam.videoplayer.ui.theme.LibrarySheet
-import com.therealityteam.videoplayer.ui.theme.LibraryMenu
 import com.therealityteam.videoplayer.data.scrape.PublicMovieCatalog
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
@@ -101,8 +98,11 @@ import com.pico.spatial.ui.design.TitleBar
 import com.pico.spatial.ui.design.ToggleIconButton
 import com.pico.spatial.ui.design.IconButtonDefaults
 import com.pico.spatial.ui.design.ToggleIconButtonDefaults
+import com.pico.spatial.ui.design.menu.Menu
 import com.pico.spatial.ui.design.menu.MenuItem
 import com.pico.spatial.ui.design.menu.rememberMenuPositionProvider
+import com.pico.spatial.ui.design.windows.AlertDialog
+import com.pico.spatial.ui.design.windows.Sheet
 import com.pico.spatial.ui.design.windows.popup.HorizontalPlacement
 import com.pico.spatial.ui.design.windows.popup.VerticalPlacement
 import com.pico.spatial.ui.foundation.haptic.controllerHapticFeedback
@@ -1004,7 +1004,7 @@ internal fun PersonWorksSheet(
     allOfThem: Boolean = false,
 ) {
     val colors = PicoTheme.colorScheme
-    LibrarySheet(onDismissRequest = onDismiss, title = { Text(person.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }) {
+    Sheet(onDismissRequest = onDismiss, title = { Text(person.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }) {
         Column(modifier = Modifier.width(720.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Avatar(person, size = 56.dp)
@@ -1114,7 +1114,7 @@ private const val DETAIL_NEXT_EPISODES = 5
 
 /**
  * An on/off action (收藏, 全部已看). Off, it is the same light round button as [ActionIcon] with an
- * outline glyph; on, the glyph fills and lights on the strong fill — the player's
+ * outline glyph; on, the glyph fills and lights in the accent on the strong fill — the player's
  * chosen-tile idiom — so the state reads without hovering. The system's own checked fill is the
  * light fill the off state already uses, which is why both states used to look identical.
  */
@@ -1127,7 +1127,7 @@ private fun ActionToggle(offIcon: Int, onIcon: Int, desc: String, checked: Boole
         modifier = Modifier.tooltip(text = desc),
         colors = ToggleIconButtonDefaults.toggleIconButtonColors(
             checkedContainerColor = colors.fillPrimary,
-            checkedContentColor = colors.labelPrimaryLight,
+            checkedContentColor = colors.interaction,
             // The roles of secondaryIconButtonColors(), the round actions beside it.
             uncheckedContainerColor = colors.fillSecondary,
             uncheckedContentColor = colors.labelPrimary,
@@ -1282,7 +1282,7 @@ private fun MoreDialog(
     onPerson: (Person) -> Unit = {},
     onDismiss: () -> Unit,
 ) {
-    LibrarySheet(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.det_details)) }) {
+    Sheet(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.det_details)) }) {
         Column(
             modifier = Modifier.widthIn(max = 720.dp).heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(24.dp),
@@ -1498,7 +1498,7 @@ private fun SeasonMenu(
             },
         )
         if (open) {
-            LibraryMenu(
+            Menu(
                 onDismissRequest = { open = false },
                 positionProvider = rememberMenuPositionProvider(
                     horizontalPlacement = HorizontalPlacement.alignStart(),
@@ -1568,7 +1568,7 @@ private fun VersionMenu(
             )
         }
         if (open) {
-            LibraryMenu(
+            Menu(
                 onDismissRequest = { open = false },
                 positionProvider = rememberMenuPositionProvider(
                     horizontalPlacement = HorizontalPlacement.alignStart(),
@@ -1814,7 +1814,7 @@ private fun EpisodeMenu(
 ) {
     val p = item.progress
     val resumable = p.started && !p.watched
-    LibraryMenu(
+    Menu(
         onDismissRequest = onDismiss,
         positionProvider = rememberMenuPositionProvider(
             horizontalPlacement = HorizontalPlacement.alignEnd(),
@@ -1993,7 +1993,7 @@ private fun WatchedToggle(watched: Boolean, what: String?, onSetWatched: (Boolea
         modifier = Modifier.tooltip(text = desc),
         colors = ToggleIconButtonDefaults.toggleIconButtonColors(
             checkedContainerColor = Color.Transparent,
-            checkedContentColor = colors.labelPrimaryLight,
+            checkedContentColor = colors.interaction,
             uncheckedContainerColor = Color.Transparent,
             uncheckedContentColor = colors.labelTertiary,
         ),
@@ -2015,7 +2015,7 @@ private fun WatchedToggle(watched: Boolean, what: String?, onSetWatched: (Boolea
 @Composable
 internal fun MarkAllDialog(markAll: DetailPlay.MarkAll, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     val n = markAll.targets.size
-    LibraryAlertDialog(
+    AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(stringResource(if (markAll.watched) R.string.det_mark_all_watched_q else R.string.det_mark_all_unwatched_q))
@@ -2060,7 +2060,7 @@ private fun PathButton(folders: List<Pair<String, MediaItem>>, colors: ColorSche
     ActionIcon(R.drawable.ic_folder, stringResource(R.string.det_paths), onClick = { show = true })
 
     if (show) {
-        LibrarySheet(onDismissRequest = { show = false }, title = { Text(stringResource(R.string.det_paths_n, folders.size)) }) {
+        Sheet(onDismissRequest = { show = false }, title = { Text(stringResource(R.string.det_paths_n, folders.size)) }) {
             Column(
                 modifier = Modifier.widthIn(max = 860.dp).heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(4.dp),

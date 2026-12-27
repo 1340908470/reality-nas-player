@@ -1,24 +1,20 @@
 package com.therealityteam.videoplayer.ui.settings
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.pico.spatial.ui.design.Button
 import com.pico.spatial.ui.design.PicoTheme
+import com.pico.spatial.ui.design.SegmentControl
+import com.pico.spatial.ui.design.SegmentItem
 import com.pico.spatial.ui.design.Slider
 import com.pico.spatial.ui.design.Text
 import com.therealityteam.videoplayer.R
@@ -26,7 +22,7 @@ import com.therealityteam.videoplayer.ui.common.*
 import com.therealityteam.videoplayer.ui.library.FeaturedHistory
 import com.therealityteam.videoplayer.ui.library.FeaturedPreset
 import com.therealityteam.videoplayer.ui.library.FeaturedSettings
-import com.therealityteam.videoplayer.ui.theme.LocalLibraryPalette
+import com.therealityteam.videoplayer.ui.theme.glassSurface
 import com.therealityteam.videoplayer.ui.theme.secondaryButtonColors
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -43,27 +39,20 @@ internal val FeaturedPreset?.label: Int
 
 @Composable
 internal fun FeaturedSettingsPage(settings: FeaturedSettings, save: (FeaturedSettings) -> Unit) {
-    val palette = LocalLibraryPalette.current
     val weights = settings.weights
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var cleared by remember { mutableStateOf(false) }
     DetailPane(title = stringResource(R.string.featured_settings), subtitle = stringResource(R.string.featured_scope)) {
         GroupLabel(stringResource(R.string.featured_strategy))
-        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        SegmentControl(modifier = Modifier.fillMaxWidth()) {
             FeaturedPreset.entries.forEach { preset ->
-                val selected = weights.preset == preset
-                val shape = RoundedCornerShape(20.dp)
-                Box(
-                    Modifier.weight(1f).clip(shape)
-                        .background(if (selected) palette.action else palette.softGlass)
-                        .selectable(selected, role = Role.RadioButton) { save(settings.copy(weights = preset.weights)) }
-                        .padding(horizontal = 8.dp, vertical = 16.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(stringResource(preset.label), style = PicoTheme.typography.titleSmall, textAlign = TextAlign.Center,
-                        color = if (selected) palette.onAction else palette.ink)
-                }
+                SegmentItem(
+                    selected = weights.preset == preset,
+                    onClick = { save(settings.copy(weights = preset.weights)) },
+                    title = { Text(stringResource(preset.label)) },
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
         val note = when (weights.preset) {
@@ -75,7 +64,7 @@ internal fun FeaturedSettingsPage(settings: FeaturedSettings, save: (FeaturedSet
         }
         DetailNote(stringResource(note))
         GroupLabel(stringResource(R.string.featured_weights))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(palette.softGlass)
+        Column(Modifier.fillMaxWidth().glassSurface()
             .padding(horizontal = 22.dp, vertical = 10.dp)) {
             Weight(R.string.featured_history, weights.history) { save(settings.copy(weights = weights.copy(history = it))) }
             Weight(R.string.featured_favourites, weights.favourites) { save(settings.copy(weights = weights.copy(favourites = it))) }
@@ -122,7 +111,7 @@ private fun Weight(@StringRes label: Int, value: Int, commit: (Int) -> Unit) {
             onValueChangeFinished = { pending?.let(submit); pending = null },
             modifier = Modifier.weight(1f).semantics { contentDescription = text },
         )
-        Text(shown.toString(), color = LocalLibraryPalette.current.accent, style = PicoTheme.typography.titleSmall,
+        Text(shown.toString(), color = PicoTheme.colorScheme.labelPrimary, style = PicoTheme.typography.titleSmall,
             modifier = Modifier.width(44.dp), textAlign = TextAlign.End)
     }
 }

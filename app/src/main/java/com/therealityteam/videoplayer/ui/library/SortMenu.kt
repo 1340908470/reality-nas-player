@@ -18,11 +18,11 @@ import com.pico.spatial.ui.design.ChipsDefaults
 import com.pico.spatial.ui.design.Icon
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.design.menu.Menu
 import com.pico.spatial.ui.design.menu.MenuItem
 import com.pico.spatial.ui.design.menu.rememberMenuPositionProvider
 import com.pico.spatial.ui.design.windows.popup.HorizontalPlacement
 import com.pico.spatial.ui.design.windows.popup.VerticalPlacement
-import com.therealityteam.videoplayer.ui.theme.LibraryMenu
 import com.therealityteam.videoplayer.R
 import kotlinx.coroutines.delay
 
@@ -66,7 +66,7 @@ fun SortChip(
             },
         )
         if (open) {
-            LibraryMenu(
+            Menu(
                 onDismissRequest = { open = false },
                 positionProvider = rememberMenuPositionProvider(
                     horizontalPlacement = HorizontalPlacement.alignEnd(),

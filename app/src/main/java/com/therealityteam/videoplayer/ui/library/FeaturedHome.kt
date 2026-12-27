@@ -2,6 +2,8 @@ package com.therealityteam.videoplayer.ui.library
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.selection.selectable
@@ -19,8 +21,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
@@ -37,17 +43,20 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pico.spatial.ui.design.Button
-import com.pico.spatial.ui.design.ButtonDefaults
 import com.pico.spatial.ui.design.Icon
 import com.pico.spatial.ui.design.IconButton
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.foundation.haptic.controllerHapticFeedback
+import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
+import com.pico.spatial.ui.foundation.vibrant.Vibrant
+import com.pico.spatial.ui.foundation.vibrant.withVibrant
 import com.therealityteam.videoplayer.R
 import com.therealityteam.videoplayer.data.model.MediaItem
 import com.therealityteam.videoplayer.ui.common.EmptyState
 import com.therealityteam.videoplayer.ui.common.readableSynopsis
 import com.therealityteam.videoplayer.ui.theme.secondaryButtonColors
-import com.therealityteam.videoplayer.ui.theme.LocalLibraryPalette
+import com.therealityteam.videoplayer.ui.theme.ThemeBridge
 import com.therealityteam.videoplayer.ui.theme.secondaryIconButtonColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -117,36 +126,42 @@ internal fun LibrarySurface(
 ) {
     val scene = if (featured) rememberFeaturedScene(groups, ready, showAdult, nav, settings) else null
     val current = scene?.card
-    val palette = LocalLibraryPalette.current
-    val paper = palette.surface
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().clipToBounds()) {
         if (scene != null && current != null) {
-            val fade = 90.dp
-            val dark = palette.dark
-            // Carry the image to the left edge. The tint protects text without creating a sidebar seam.
-            Box(Modifier.fillMaxSize().clipToBounds()) {
-                Column(Modifier.fillMaxWidth().height(spotlightHeight + fade).offset {
-                    val list = scene.list
-                    IntOffset(0, if (list.firstVisibleItemIndex == 0) -list.firstVisibleItemScrollOffset
-                        else -(spotlightHeight + fade).roundToPx())
-                }) {
-                    Box(Modifier.fillMaxWidth().height(spotlightHeight).clipToBounds()) {
-                        Cover(current, true, current.backdropPath ?: current.representative.stillPath ?: current.posterPath)
-                        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
-                            0f to paper.copy(alpha = .96f), .15f to paper.copy(alpha = .90f),
-                            .32f to paper.copy(alpha = if (dark) .65f else .82f),
-                            .5f to paper.copy(alpha = if (dark) .39f else .65f),
-                            .79f to paper.copy(alpha = 0f))))
-                        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                            0f to paper.copy(alpha = if (dark) .22f else .36f), .32f to paper.copy(alpha = 0f),
-                            .62f to paper.copy(alpha = .35f), .88f to paper.copy(alpha = .8f), 1f to paper)))
+            // The artwork extends across both panes. Fade its pixels out to the actual window
+            // material, leaving the navigation, text and shelves on the system glass.
+            Box(
+                Modifier.fillMaxWidth().height(spotlightHeight)
+                    .offset {
+                        val list = scene.list
+                        IntOffset(0, if (list.firstVisibleItemIndex == 0) -list.firstVisibleItemScrollOffset
+                            else -spotlightHeight.roundToPx())
                     }
-                    Spacer(Modifier.fillMaxWidth().height(fade).background(
-                        Brush.verticalGradient(listOf(paper, paper.copy(alpha = 0f)))))
-                }
+                    .artworkFade(),
+            ) {
+                Cover(current, true, current.backdropPath ?: current.representative.stillPath ?: current.posterPath)
             }
         }
         Row(Modifier.fillMaxSize()) { content(scene) }
+    }
+}
+
+// Isolate the alpha masks to the picture. DstIn on the window itself would erase its other content.
+private fun Modifier.artworkFade() = graphicsLayer {
+    compositingStrategy = CompositingStrategy.Offscreen
+}.drawWithCache {
+    val horizontal = Brush.horizontalGradient(
+        0f to Color.Transparent, .17f to Color.Black.copy(alpha = .05f),
+        .45f to Color.Black.copy(alpha = .16f), .78f to Color.Black,
+    )
+    val vertical = Brush.verticalGradient(
+        0f to Color.Black.copy(alpha = .72f), .32f to Color.Black,
+        .62f to Color.Black.copy(alpha = .78f), 1f to Color.Transparent,
+    )
+    onDrawWithContent {
+        drawContent()
+        drawRect(horizontal, blendMode = BlendMode.DstIn)
+        drawRect(vertical, blendMode = BlendMode.DstIn)
     }
 }
 
@@ -188,13 +203,16 @@ internal fun FeaturedHome(
             FeaturedShelf(stringResource(R.string.cw_title), entries.size, 300.dp) { width ->
                 items(entries, key = { it.group.key }) { entry ->
                     val group = entry.group
+                    val interaction = remember { MutableInteractionSource() }
                     Box(Modifier.width(width).aspectRatio(2.14f).clip(RoundedCornerShape(18.dp))
-                        .clickable { onPlay(group, entry.item) }) {
+                        .spatialHoverEffect()
+                        .clickable(interactionSource = interaction, indication = LocalIndication.current) { onPlay(group, entry.item) }
+                        .controllerHapticFeedback(interactionSource = interaction)) {
                         Cover(group, hero = false, path = entry.item.stillPath ?: group.backdropPath ?: group.posterPath)
-                        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xe6091021)))))
+                        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = .88f).withVibrant(Vibrant.None)))))
                         Column(Modifier.align(Alignment.BottomStart).padding(16.dp, 14.dp)) {
-                            Text(group.title, color = Color.White, style = PicoTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(ContinueWatching.subtitle(LocalContext.current, entry), color = Color(0xffd3dced),
+                            Text(group.title, color = PicoTheme.colorScheme.labelPrimaryLight, style = PicoTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(ContinueWatching.subtitle(LocalContext.current, entry), color = PicoTheme.colorScheme.labelPrimaryLight.copy(alpha = .85f),
                                 style = PicoTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         if (!entry.nextUp) CardProgress(entry.item.progress.fraction, Modifier.align(Alignment.BottomStart), onScrim = true)
@@ -258,7 +276,7 @@ private fun Spotlight(
     onTune: () -> Unit,
 ) {
     val card = scene.card ?: return
-    val palette = LocalLibraryPalette.current
+    val colors = PicoTheme.colorScheme
     val first by key(card.key) {
         produceState<MediaItem?>(null, card) {
             value = withContext(Dispatchers.Default) { FeaturedLibrary.start(card) }
@@ -266,13 +284,13 @@ private fun Spotlight(
     }
     BoxWithConstraints(Modifier.fillMaxWidth().height(spotlightHeight)) {
         val compact = maxWidth < 915.dp
-        Box(Modifier.fillMaxSize().clickable { open(card) })
+        Box(Modifier.fillMaxSize().clickable(onClickLabel = stringResource(R.string.det_details)) { open(card) })
         val bottom = if (compact && cards.size > 1) 157.dp else 32.dp
         Column(Modifier.fillMaxHeight().fillMaxWidth(if (compact) 1f else .56f)
             .padding(start = 40.dp, end = 20.dp, top = 35.dp, bottom = bottom)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(painterResource(R.drawable.ic_featured), null, Modifier.size(22.dp), tint = palette.accent)
-                Text(stringResource(R.string.lib_featured_today), color = palette.ink, style = PicoTheme.typography.titleSmall)
+                Icon(painterResource(R.drawable.ic_featured), null, Modifier.size(22.dp), tint = colors.interaction)
+                Text(stringResource(R.string.lib_featured_today), color = colors.labelPrimary, style = PicoTheme.typography.titleSmall)
                 IconButton(onClick = onTune, colors = secondaryIconButtonColors()) {
                     Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.featured_tune), Modifier.size(18.dp))
                 }
@@ -280,20 +298,19 @@ private fun Spotlight(
             Spacer(Modifier.weight(1f))
             Text(card.title, style = PicoTheme.typography.displaySmall.copy(fontSize = if (compact) 34.sp else 44.sp,
                 lineHeight = if (compact) 40.sp else 52.sp, fontWeight = FontWeight.Bold),
-                color = palette.ink, maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis)
+                color = colors.labelPrimary, maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis)
             val category = LibSection.entries.first { it.category == card.category }
             val meta = listOfNotNull(card.year?.toString(), stringResource(category.label),
                 card.representative.genres.take(2).joinToString(" / ").ifBlank { null }).joinToString("   ·   ")
             Spacer(Modifier.height(9.dp))
-            Text(meta, style = PicoTheme.typography.bodyMedium, color = palette.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(meta, style = PicoTheme.typography.bodyMedium, color = colors.labelSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             readableSynopsis(card.representative.overview)?.let {
                 Spacer(Modifier.height(12.dp))
-                Text(it, color = palette.ink, style = PicoTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(it, color = colors.labelPrimary, style = PicoTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.height(24.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Button(enabled = first != null, onClick = { first?.let { play(card, it) } },
-                    colors = ButtonDefaults.buttonColors(containerColor = palette.action, contentColor = palette.onAction),
                     leadingIcon = { Icon(painterResource(R.drawable.ic_pc_play), null, Modifier.size(18.dp)) }) {
                     Text(stringResource(if (first?.progress?.let { it.started && !it.watched } == true)
                         R.string.det_resume else R.string.play))
@@ -315,18 +332,20 @@ private fun Spotlight(
                         val shape = RoundedCornerShape(13.dp)
                         val label = option.title
                         val image = option.posterPath ?: option.backdropPath
+                        val interaction = remember { MutableInteractionSource() }
                         Box(Modifier.width(posterWidth).aspectRatio(2f / 3f)
-                            .clip(shape).selectable(selected, role = Role.RadioButton) {
-                                scene.select(option)
-                            }
+                            .clip(shape).spatialHoverEffect()
+                            .selectable(selected, role = Role.RadioButton, interactionSource = interaction,
+                                indication = LocalIndication.current) { scene.select(option) }
+                            .controllerHapticFeedback(interactionSource = interaction)
                             .semantics { contentDescription = label }
                             .border(if (selected) 3.dp else 1.dp,
-                                if (selected) palette.selected else Color(0x45ffffff), shape)) {
+                                if (selected) colors.interaction else colors.dividerLine, shape)) {
                             Cover(option, hero = false, path = image, thumb = true)
                             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                                0f to (if (selected) Color.Transparent else Color(0x37050813)),
-                                .55f to Color(0x1e080c16), 1f to Color(0xe6040a15))))
-                            Text(label, style = PicoTheme.typography.bodySmall, color = Color.White,
+                                0f to (if (selected) Color.Transparent else Color.Black.copy(alpha = .22f)),
+                                .55f to Color.Black.copy(alpha = .12f), 1f to Color.Black.copy(alpha = .9f))))
+                            Text(label, style = PicoTheme.typography.bodySmall, color = PicoTheme.colorScheme.labelPrimaryLight,
                                 maxLines = 2, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 9.dp, vertical = 12.dp))
                         }
@@ -339,9 +358,8 @@ private fun Spotlight(
 
 @Composable
 private fun Cover(group: MediaGroup, hero: Boolean, path: String?, thumb: Boolean = false) {
-    val shades = listOf(Color(0xff007e91), Color(0xff4949aa), Color(0xff985574), Color(0xff356eb2))
-    val tint = group.dominantColor?.let { Color(it).copy(alpha = 1f) } ?: shades[group.key.hashCode().ushr(1) % shades.size]
-    Canvas(Modifier.fillMaxSize().clipToBounds().background(Brush.linearGradient(listOf(LocalLibraryPalette.current.surface, tint)))) {
+    val tint = ThemeBridge.ambient(group.dominantColor, group.title)
+    Canvas(Modifier.fillMaxSize().clipToBounds().background(tint.withVibrant(Vibrant.Semidark))) {
         val center = Offset(size.width * .79f, size.height * .24f)
         repeat(6) { n -> drawCircle(Color.White.copy(alpha = .075f), radius = size.height * (.17f + n * .155f),
             center = center, style = Stroke(width = size.height * .06f)) }

@@ -29,9 +29,8 @@ import com.pico.spatial.ui.design.ButtonDefaults
 import com.pico.spatial.ui.design.LinearProgressIndicator
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
+import com.pico.spatial.ui.design.windows.AlertDialog
 import com.pico.spatial.ui.design.windows.LocalSnackbarHostState
-import com.therealityteam.videoplayer.ui.theme.LibraryAlertDialog
-import com.therealityteam.videoplayer.ui.theme.LibrarySheet
 import com.therealityteam.videoplayer.data.playback.SubtitleChoice
 import com.therealityteam.videoplayer.data.playback.TrackPreference
 import com.therealityteam.videoplayer.data.playback.AudioChoice
@@ -90,7 +89,6 @@ private enum class SettingsPage(
 ) {
     SCRAPE(R.string.set_nav_scrape, R.drawable.ic_scrape, R.string.set_nav_scrape_hint),
     PLAYBACK(R.string.set_nav_play, R.drawable.ic_line_play, R.string.set_nav_play_hint),
-    APPEARANCE(R.string.set_appearance, R.drawable.ic_appearance, R.string.lib_theme_system),
     FEATURED(R.string.featured_settings, R.drawable.ic_featured, R.string.featured_for_you),
     LIBRARY(R.string.set_nav_library, R.drawable.ic_cat_all, R.string.set_nav_library_hint),
     SYNC(R.string.set_nav_sync, R.drawable.ic_line_sync, R.string.set_nav_sync_hint),
@@ -126,10 +124,10 @@ fun SettingsScreen(
     onOpenDownloads: (() -> Unit)? = null,
 ) {
     val repo = remember { GlobalContext.get().get<SettingsRepository>() }
-    val draft by repo.settings.collectAsState()
+    var draft by remember { mutableStateOf(repo.get()) }
 
     fun edit(block: AppSettings.() -> AppSettings) {
-        repo.update(repo.get().block())
+        draft = draft.block().also { repo.update(it) }
     }
 
     val vm = remember { GlobalContext.get().getScope(AURA_SESSION_SCOPE_ID).get<LibraryViewModel>() }
@@ -161,9 +159,6 @@ fun SettingsScreen(
             when (page) {
                 SettingsPage.SCRAPE -> ScrapePage(draft, ::edit)
                 SettingsPage.PLAYBACK -> PlaybackPage(draft, ::edit)
-                SettingsPage.APPEARANCE -> AppearancePage(draft.libraryTheme) { mode ->
-                    edit { copy(libraryTheme = mode) }
-                }
                 SettingsPage.FEATURED -> FeaturedSettingsPage(draft.featured) { value ->
                     edit { copy(featured = value) }
                 }
@@ -186,7 +181,6 @@ private fun liveLine(
 ): String = when (page) {
     SettingsPage.SCRAPE ->
         if (s.offlineScrape) stringResource(R.string.set_live_offline) else MetadataLanguage.nameOf(s.language)
-    SettingsPage.APPEARANCE -> stringResource(s.libraryTheme.label)
     SettingsPage.FEATURED -> stringResource(s.featured.weights.preset.label)
     SettingsPage.PLAYBACK -> {
         // What the reader chose (字幕 简体中文 · 夜间模式), ahead of the engine, which nobody changes;
@@ -615,7 +609,7 @@ private fun LibraryPage(vm: LibraryViewModel, onOpenDownloads: (() -> Unit)? = n
 
     if (confirmClearDownloads) {
         val downloader = remember { GlobalContext.get().get<com.therealityteam.videoplayer.data.download.Downloader>() }
-        LibraryAlertDialog(
+        AlertDialog(
             onDismissRequest = { confirmClearDownloads = false },
             title = { Text(stringResource(R.string.set_downloads_clear_q)) },
             content = { Text(stringResource(R.string.set_downloads_clear_body)) },
@@ -637,7 +631,7 @@ private fun LibraryPage(vm: LibraryViewModel, onOpenDownloads: (() -> Unit)? = n
     }
 
     if (confirmClear) {
-        LibraryAlertDialog(
+        AlertDialog(
             onDismissRequest = { confirmClear = false },
             title = { Text(stringResource(R.string.set_clear_q)) },
             content = { Text(stringResource(R.string.set_clear_body)) },
@@ -834,7 +828,7 @@ private fun SyncPage(
     }
 
     if (confirmRemove && chosen != null) {
-        LibraryAlertDialog(
+        AlertDialog(
             onDismissRequest = { confirmRemove = false },
             title = { Text(stringResource(R.string.sync_remove_q)) },
             content = { Text(stringResource(R.string.sync_remove_body_at, "smb://${chosen.host}/${chosen.share}")) },
@@ -1076,7 +1070,7 @@ private fun LicencesSheet(onDismiss: () -> Unit) {
                 }
         }
     }
-    LibrarySheet(
+    com.pico.spatial.ui.design.windows.Sheet(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.set_licences)) },
     ) {
