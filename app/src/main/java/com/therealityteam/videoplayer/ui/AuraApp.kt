@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import com.therealityteam.videoplayer.ui.common.MasterWidth
 import com.therealityteam.videoplayer.ui.common.SideRowGap
 import com.therealityteam.videoplayer.ui.common.hoverDebug
 import com.therealityteam.videoplayer.ui.library.BecauseYouWatched
@@ -1527,10 +1528,8 @@ private fun Sidebar(
     onScrape: () -> Unit,
     onSettings: () -> Unit,
 ) {
-    // PICO's SideNavigation, at the width its spec gives a 1280dp window, with the search box in
-    // its header as the spec's anatomy has it; it scrolls its own sections.
     SideNavigation(
-        modifier = Modifier.fillMaxHeight().width(316.dp),
+        modifier = Modifier.fillMaxHeight().width(MasterWidth),
         // The header sits at the window's top edge; the search box keeps the window's inset from it.
         header = {
             SearchField(
