@@ -32,8 +32,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
-import com.pico.spatial.ui.design.windows.Sheet
 import com.pico.spatial.ui.foundation.haptic.controllerHapticFeedback
+import com.therealityteam.videoplayer.ui.theme.LibrarySheet
 import com.therealityteam.videoplayer.R
 import com.therealityteam.videoplayer.ui.common.cardHoverArea
 import com.therealityteam.videoplayer.ui.common.cardHoverPicture
@@ -119,7 +119,7 @@ private fun StackedPoster(card: MediaGroup, modifier: Modifier = Modifier) {
  */
 @Composable
 internal fun SeriesSheet(series: SeriesTitles.Series, onOpen: (MediaGroup) -> Unit, onDismiss: () -> Unit) {
-    Sheet(onDismissRequest = onDismiss, title = { Text(series.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }) {
+    LibrarySheet(onDismissRequest = onDismiss, title = { Text(series.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }) {
         Column(modifier = Modifier.width(720.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Text(
                 text = pluralStringResource(R.plurals.lib_series_in_order, series.cards.size, series.cards.size),

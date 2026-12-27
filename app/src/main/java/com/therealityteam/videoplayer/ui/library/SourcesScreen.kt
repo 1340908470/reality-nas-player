@@ -34,8 +34,8 @@ import com.pico.spatial.ui.design.CircularProgressIndicator
 import com.pico.spatial.ui.design.Icon
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
-import com.pico.spatial.ui.design.windows.AlertDialog
 import com.pico.spatial.ui.design.windows.LocalSnackbarHostState
+import com.therealityteam.videoplayer.ui.theme.LibraryAlertDialog
 import com.therealityteam.videoplayer.R
 import com.therealityteam.videoplayer.data.model.MediaSourceConfig
 import com.therealityteam.videoplayer.data.model.SourceType
@@ -1032,7 +1032,7 @@ private fun ConfiguredSourceDetail(
     }
 
     if (confirmRemove) {
-        AlertDialog(
+        LibraryAlertDialog(
             onDismissRequest = { confirmRemove = false },
             title = { Text(stringResource(R.string.sources_remove_q, source.name.ifBlank { source.type.labelText() })) },
             content = { Text(stringResource(R.string.sources_remove_body)) },

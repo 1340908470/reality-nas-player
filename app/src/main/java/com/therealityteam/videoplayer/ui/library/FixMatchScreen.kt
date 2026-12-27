@@ -1,5 +1,6 @@
 package com.therealityteam.videoplayer.ui.library
 
+import com.therealityteam.videoplayer.ui.theme.LibraryAlertDialog
 import com.therealityteam.videoplayer.data.scrape.TmdbConfig
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
@@ -58,7 +59,6 @@ import com.pico.spatial.ui.design.SegmentItem
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.design.TitleAlignment
 import com.pico.spatial.ui.design.TitleBar
-import com.pico.spatial.ui.design.windows.AlertDialog
 import com.pico.spatial.ui.foundation.haptic.controllerHapticFeedback
 import com.pico.spatial.ui.foundation.hover.disableSpatialHoverEffect
 import com.pico.spatial.ui.foundation.tooltip
@@ -280,7 +280,7 @@ fun FixMatchScreen(
     if (picked != null) {
         val from = found?.from ?: source
         val targets = if (wholeCard || group.items.size == 1) group.items else listOf(item)
-        AlertDialog(
+        LibraryAlertDialog(
             onDismissRequest = { confirming = null },
             title = {
                 val year = picked.year
@@ -415,7 +415,7 @@ private fun CandidateRow(r: MetaResult, current: Boolean, applying: Boolean, ena
                     }
                 }
                 if (current) {
-                    Badge(badgeColor = BadgeDefaults.badgeColors(backgroundColor = colors.interaction, contentColor = colors.labelPrimaryLight)) {
+                    Badge(badgeColor = BadgeDefaults.badgeColors(backgroundColor = colors.fillPrimary, contentColor = colors.labelPrimaryLight)) {
                         Text(stringResource(R.string.fix_current))
                     }
                 }

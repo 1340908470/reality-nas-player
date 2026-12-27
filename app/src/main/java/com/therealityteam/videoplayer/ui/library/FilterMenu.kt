@@ -37,6 +37,7 @@ import com.pico.spatial.ui.design.windows.popup.HorizontalPlacement
 import com.pico.spatial.ui.design.windows.popup.VerticalPlacement
 import com.pico.spatial.ui.design.windows.rememberSpatialPopupPositionProvider
 import com.therealityteam.videoplayer.R
+import com.therealityteam.videoplayer.ui.theme.libraryPanel
 import com.therealityteam.videoplayer.ui.library.WallFilter.Watch
 import com.therealityteam.videoplayer.ui.theme.secondaryButtonColors
 import kotlinx.coroutines.delay
@@ -111,7 +112,7 @@ private fun FilterPanel(filter: WallFilter, pool: List<MediaGroup>, onChange: (W
     val pictures = remember(pool) { WallFilter.pictureCounts(pool) }
     SpatialPopup(
         onDismissRequest = onDismiss,
-        modifier = Modifier.width(PANEL_WIDTH),
+        modifier = Modifier.width(PANEL_WIDTH).libraryPanel(),
         popupPositionProvider = rememberSpatialPopupPositionProvider(
             horizontalPlacement = HorizontalPlacement.alignEnd(),
             verticalPlacement = VerticalPlacement.below(offset = 8.dp),

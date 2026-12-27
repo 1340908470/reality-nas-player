@@ -1,0 +1,10 @@
+<resources>
+    <string name="set_appearance">外观</string>
+    <string name="lib_theme_group">片库主题</string>
+    <string name="lib_theme_system">跟随系统</string>
+    <string name="lib_theme_light">浅色</string>
+    <string name="lib_theme_dark">深色</string>
+    <string name="lib_theme_system_note">头显当前使用%1$s模式。系统切换外观时，片库会自动跟随。</string>
+    <string name="lib_theme_light_note">浅色磨砂背景搭配深色文字。视频亮度保持不变。</string>
+    <string name="lib_theme_dark_note">深色磨砂背景搭配浅色文字。视频亮度保持不变。</string>
+</resources>

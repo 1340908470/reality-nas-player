@@ -136,6 +136,7 @@ data class AppSettings(
     val deviceId: String = "",
     /** What the other devices call this one; "" is the headset's own name. */
     val deviceName: String = "",
+    val libraryTheme: LibraryThemeMode = LibraryThemeMode.SYSTEM,
 )
 
 interface SettingsRepository {
@@ -246,6 +247,7 @@ class JsonSettingsRepository(context: Context) : SettingsRepository {
             syncLocation = o.optString("syncLocation", ""),
             deviceId = o.optString("deviceId", ""),
             deviceName = o.optString("deviceName", ""),
+            libraryTheme = LibraryThemeMode.read(o.optString("libraryTheme")),
         )
     }.getOrDefault(AppSettings())
 
@@ -294,6 +296,7 @@ class JsonSettingsRepository(context: Context) : SettingsRepository {
             .put("syncLocation", _settings.value.syncLocation)
             .put("deviceId", _settings.value.deviceId)
             .put("deviceName", _settings.value.deviceName)
+            .put("libraryTheme", _settings.value.libraryTheme.key)
         com.therealityteam.videoplayer.util.DurableFile.write(file, o.toString())
     }
 }

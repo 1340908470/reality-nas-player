@@ -11,6 +11,7 @@ import com.pico.spatial.ui.foundation.dsl.WindowContainer
 import com.pico.spatial.ui.foundation.dsl.WindowContainerSize
 import com.pico.spatial.ui.platform.resize.ContainerResizeType
 import com.therealityteam.videoplayer.ui.AuraApp
+import com.therealityteam.videoplayer.ui.theme.LibraryTheme
 import com.therealityteam.videoplayer.ui.immersive.ImmersiveScene
 import com.therealityteam.videoplayer.ui.player.VideoWindow
 
@@ -49,7 +50,7 @@ val libraryWindowsOpen = java.util.concurrent.atomic.AtomicInteger()
  */
 fun mainApp(scope: SpatialAppScope) =
     with(scope) {
-        DefaultWindowContainer { PicoTheme { AuraApp() } }
+        DefaultWindowContainer { PicoTheme { LibraryTheme { AuraApp() } } }
 
         WindowContainer(
             id = VIDEO_WC_ID,

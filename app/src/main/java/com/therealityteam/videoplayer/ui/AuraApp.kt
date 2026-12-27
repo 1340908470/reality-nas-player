@@ -62,6 +62,7 @@ import com.pico.spatial.ui.design.Button
 import com.pico.spatial.ui.design.CircularProgressDefaults
 import com.pico.spatial.ui.design.CircularProgressIndicator
 import com.pico.spatial.ui.design.Icon
+import com.pico.spatial.ui.design.IconButton
 import com.pico.spatial.ui.design.LocalDisableAlpha
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.SearchField
@@ -71,7 +72,6 @@ import com.pico.spatial.ui.design.SideNavigationSection
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.design.TitleAlignment
 import com.pico.spatial.ui.design.TitleBar
-import com.pico.spatial.ui.design.windows.AlertDialog
 import com.pico.spatial.ui.design.windows.LocalSnackbarHostState
 import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
 import com.pico.spatial.ui.platform.containers.LocalSpatialNavigator
@@ -111,6 +111,7 @@ import com.therealityteam.videoplayer.ui.player.PlaybackViewModel
 import com.therealityteam.videoplayer.ui.library.FolderBrowser
 import com.therealityteam.videoplayer.ui.settings.SettingsScreen
 import com.therealityteam.videoplayer.ui.theme.secondaryButtonColors
+import com.therealityteam.videoplayer.ui.theme.secondaryIconButtonColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -1195,6 +1196,7 @@ private fun AuraAppContent() {
                 }
             },
             onSettings = { showSettings = true },
+            onAppearance = { settingsPage = "appearance"; showSettings = true },
         )
         if (downloadsOpen) {
             com.therealityteam.videoplayer.ui.library.DownloadsPage(
@@ -1527,18 +1529,28 @@ private fun Sidebar(
     onSources: () -> Unit,
     onScrape: () -> Unit,
     onSettings: () -> Unit,
+    onAppearance: () -> Unit,
 ) {
     SideNavigation(
         modifier = Modifier.fillMaxHeight().width(MasterWidth),
         // The header sits at the window's top edge; the search box keeps the window's inset from it.
         header = {
-            SearchField(
-                value = query,
-                onValueChange = onQuery,
-                onSearch = {},
-                placeholder = { Text(stringResource(R.string.search_hint)) },
+            Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
-            )
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SearchField(
+                    value = query,
+                    onValueChange = onQuery,
+                    onSearch = {},
+                    placeholder = { Text(stringResource(R.string.search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onAppearance, colors = secondaryIconButtonColors()) {
+                    Icon(painterResource(R.drawable.ic_appearance), stringResource(R.string.set_appearance), Modifier.size(22.dp))
+                }
+            }
         },
     ) {
         Column {

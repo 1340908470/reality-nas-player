@@ -1,0 +1,10 @@
+<resources>
+    <string name="set_appearance">Appearance</string>
+    <string name="lib_theme_group">Library theme</string>
+    <string name="lib_theme_system">Follow system</string>
+    <string name="lib_theme_light">Light</string>
+    <string name="lib_theme_dark">Dark</string>
+    <string name="lib_theme_system_note">The headset is using %1$s mode. The library will follow changes to the system theme.</string>
+    <string name="lib_theme_light_note">Light glass and dark text across the library. Video brightness stays the same.</string>
+    <string name="lib_theme_dark_note">Dark glass and light text across the library. Video brightness stays the same.</string>
+</resources>

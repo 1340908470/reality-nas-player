@@ -66,11 +66,11 @@ import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.design.TextField
 import com.pico.spatial.ui.design.TitleAlignment
 import com.pico.spatial.ui.design.TitleBar
-import com.pico.spatial.ui.design.windows.Sheet
 import com.pico.spatial.ui.foundation.haptic.controllerHapticFeedback
 import com.pico.spatial.ui.foundation.hover.disableSpatialHoverEffect
 import com.pico.spatial.ui.foundation.hover.spatialHoverEffect
 import com.pico.spatial.ui.foundation.tooltip
+import com.therealityteam.videoplayer.ui.theme.LibrarySheet
 import com.therealityteam.videoplayer.R
 import com.therealityteam.videoplayer.platform.DeepLink
 import com.therealityteam.videoplayer.ui.theme.dangerButtonColors
@@ -308,11 +308,8 @@ fun GroupLabel(text: String) {
 /** A row's leading glyph, at the size every row uses; [tint] marks a state (passed, warning, error). */
 @Composable
 private fun RowIcon(@DrawableRes icon: Int, tint: Color? = null) {
-    if (tint != null) {
-        Icon(painter = painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
-    } else {
-        Icon(painter = painterResource(icon), contentDescription = null, modifier = Modifier.size(22.dp))
-    }
+    Icon(painter = painterResource(icon), contentDescription = null,
+        tint = tint ?: PicoTheme.colorScheme.labelPrimary, modifier = Modifier.size(22.dp))
 }
 
 /** The system spinner in a row icon's place, for a row whose state is "working on it". */
@@ -617,7 +614,7 @@ fun <T> ChoiceSheet(
     onChoose: (T) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    Sheet(
+    LibrarySheet(
         onDismissRequest = onDismiss,
         title = { Text(title) },
     ) {
