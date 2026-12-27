@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import com.therealityteam.videoplayer.ui.common.MasterWidth
-import com.therealityteam.videoplayer.ui.common.SideRowGap
 import com.therealityteam.videoplayer.ui.common.hoverDebug
 import com.therealityteam.videoplayer.ui.library.BecauseYouWatched
 import com.therealityteam.videoplayer.ui.library.HistoryBuckets
@@ -1712,9 +1711,9 @@ private fun NavRow(
     SideNavigationItem(
         selected = selected,
         modifier = Modifier
-            // Air round the pill ([SideRowGap]): the item draws its chosen fill inside this modifier,
-            // so the padding parts the pills — a lit row no longer runs into the chosen one.
-            .padding(vertical = SideRowGap / 2)
+            // Keep Settings fully visible at 960 dp with Featured and the default shelves.
+            // Only the outer spacing changes. The PICO item keeps its full touch target.
+            .padding(vertical = 1.dp)
             .fillMaxWidth()
             .alpha(if (enabled) 1f else LocalDisableAlpha.current)
             .clip(NavRowShape)
