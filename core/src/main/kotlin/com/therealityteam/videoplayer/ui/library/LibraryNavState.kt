@@ -32,6 +32,7 @@ class LibraryNavState {
     // Null until the first window chooses a landing page. Direct catalogues stay on All.
     var featuredOpen: Boolean? = null
     var featuredKey: String? = null
+    var featuredSettings: FeaturedSettings? = null
     var featuredIndex: Int = 0
     var featuredOffset: Int = 0
 

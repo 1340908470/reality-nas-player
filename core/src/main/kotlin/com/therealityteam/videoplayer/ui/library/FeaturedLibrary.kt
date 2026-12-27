@@ -1,31 +1,25 @@
 package com.therealityteam.videoplayer.ui.library
 
 import com.therealityteam.videoplayer.data.model.MediaItem
-import com.therealityteam.videoplayer.data.model.ScrapeStatus
 
 /** Pure local selection. A date-stable order keeps the target still while someone reaches for it. */
 data class FeaturedLibrary(val spotlight: List<MediaGroup>, val shelves: List<Shelf>) {
     data class Shelf(val section: LibSection, val cards: List<MediaGroup>)
 
     companion object {
+        const val HISTORY_DAYS = 14
         private const val LIMIT = 18
 
-        fun of(groups: List<MediaGroup>, day: Long, showAdult: Boolean): FeaturedLibrary {
+        fun of(
+            groups: List<MediaGroup>, day: Long, showAdult: Boolean,
+            settings: FeaturedSettings = FeaturedSettings(), recent: Map<String, Int> = emptyMap(),
+        ): FeaturedLibrary {
             val live = groups.asSequence()
                 .filter { it.items.isNotEmpty() && (showAdult || it.category != LibCategory.ADULT) }
                 .distinctBy { it.key }
                 .map { g -> g to g.items.maxOf { it.addedAt } }
                 .sortedByDescending { it.second }.map { it.first }.toList()
-            val ranked = live.filterNot { it.category == LibCategory.ADULT || it.category == LibCategory.PERSONAL }
-                .ifEmpty { live }
-                .sortedWith(compareByDescending<MediaGroup> {
-                    when {
-                        it.backdropPath != null -> 3
-                        it.posterPath != null -> 2
-                        it.representative.scrapeStatus == ScrapeStatus.MATCHED -> 1
-                        else -> 0
-                    }
-                }.thenBy { (it.key + "/" + day).hashCode() * -1640531527 })
+            val ranked = FeaturedRanking.rank(live, day, settings, recent)
             val shelves = buildList {
                 if (live.isNotEmpty()) add(Shelf(LibSection.ALL, live.take(LIMIT)))
                 val fav = live.filter { it.items.any(MediaItem::favorite) }
@@ -39,7 +33,7 @@ data class FeaturedLibrary(val spotlight: List<MediaGroup>, val shelves: List<Sh
                     }
                 }
             }
-            return FeaturedLibrary(ranked.take(5), shelves)
+            return FeaturedLibrary(ranked, shelves)
         }
 
         fun start(group: MediaGroup): MediaItem =

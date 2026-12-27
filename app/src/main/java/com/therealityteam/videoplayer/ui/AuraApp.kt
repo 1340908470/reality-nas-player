@@ -200,7 +200,7 @@ private fun AuraAppContent() {
     val settingsRepo = remember { GlobalContext.get().get<com.therealityteam.videoplayer.data.repository.SettingsRepository>() }
     var view by remember { mutableStateOf(nav.view) }
     var featured by rememberSaveable {
-        mutableStateOf(nav.featuredOpen ?: configuredSources.any { it.enabled && !it.directEmby })
+        mutableStateOf(nav.featuredOpen ?: (settingsRepo.get().featured.startHere && configuredSources.any { it.enabled && !it.directEmby }))
     }
     LaunchedEffect(featured) { nav.featuredOpen = featured }
     var query by remember { mutableStateOf(nav.query) }
@@ -1182,6 +1182,7 @@ private fun AuraAppContent() {
     }
     LibrarySurface(
         featured = featuredShown, groups = groups, ready = wallLive, showAdult = showAdult, nav = nav,
+        settings = settingsRepo.get().featured,
     ) { scene ->
         Sidebar(
             current = if (featuredShown || searching || foldersOpen || downloadsOpen) null else view,
@@ -1220,6 +1221,7 @@ private fun AuraAppContent() {
             CompositionLocalProvider(LocalCardMenu provides cardMenu.takeIf { wallLive }, LocalWallSort provides LibSort.RECENT) {
                 FeaturedHome(
                     scene = scene, ready = wallLive, resume = resume,
+                    onTune = { settingsPage = "featured"; showSettings = true },
                     onPlay = { group, item -> play(item, PlayQueue.of(group, item)) },
                     onOpen = { open(it.key) },
                     onSection = { section ->

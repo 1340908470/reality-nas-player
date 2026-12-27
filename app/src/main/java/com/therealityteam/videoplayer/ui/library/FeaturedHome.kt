@@ -25,6 +25,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import kotlinx.coroutines.delay
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -58,11 +61,16 @@ internal class FeaturedScene(
 @Composable
 private fun rememberFeaturedScene(
     groups: List<MediaGroup>, ready: Boolean, showAdult: Boolean, nav: LibraryNavState,
+    settings: FeaturedSettings,
 ): FeaturedScene {
     val day = remember { java.time.LocalDate.now().toEpochDay() }
-    val picks by key(ready, showAdult) {
+    val context = LocalContext.current.applicationContext
+    val picks by key(ready, showAdult, settings) {
         produceState<FeaturedLibrary?>(null, groups, day) {
-            if (ready) value = withContext(Dispatchers.Default) { FeaturedLibrary.of(groups, day, showAdult) }
+            if (ready) value = withContext(Dispatchers.Default) {
+                val recent = if (settings.weights.repetition > 0) FeaturedHistory.counts(context, day, groups) else emptyMap()
+                FeaturedLibrary.of(groups, day, showAdult, settings, recent)
+            }
         }
     }
     val list = rememberLazyListState(nav.featuredIndex, nav.featuredOffset)
@@ -72,12 +80,29 @@ private fun rememberFeaturedScene(
             nav.featuredOffset = list.firstVisibleItemScrollOffset
         }
     }
-    var selected by remember { mutableStateOf(nav.featuredKey) }
+    var selected by remember(settings) {
+        mutableStateOf(nav.featuredKey.takeIf { nav.featuredSettings == settings })
+    }
+    SideEffect {
+        nav.featuredSettings = settings
+        nav.featuredKey = selected
+    }
     val cards = picks?.spotlight.orEmpty()
+    val view = LocalView.current
+    val threshold = with(LocalDensity.current) { (spotlightHeight / 2).roundToPx() }
+    val visible by remember(list, threshold) {
+        derivedStateOf { list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset < threshold }
+    }
+    val keys = remember(cards) { cards.map { it.key } }
+    LaunchedEffect(visible, keys, day, settings.weights.repetition) {
+        if (visible && keys.isNotEmpty() && settings.weights.repetition > 0) {
+            delay(1500)
+            if (view.isShown && view.isAttachedToWindow) FeaturedHistory.record(context, day, keys)
+        }
+    }
     val current = cards.firstOrNull { it.key == selected } ?: cards.firstOrNull()
     return FeaturedScene(picks, current, list) { choice ->
         selected = choice.key
-        nav.featuredKey = choice.key
     }
 }
 
@@ -87,9 +112,10 @@ private val spotlightHeight = 488.dp
 @Composable
 internal fun LibrarySurface(
     featured: Boolean, groups: List<MediaGroup>, ready: Boolean, showAdult: Boolean, nav: LibraryNavState,
+    settings: FeaturedSettings,
     content: @Composable RowScope.(FeaturedScene?) -> Unit,
 ) {
-    val scene = if (featured) rememberFeaturedScene(groups, ready, showAdult, nav) else null
+    val scene = if (featured) rememberFeaturedScene(groups, ready, showAdult, nav, settings) else null
     val current = scene?.card
     val palette = LocalLibraryPalette.current
     val paper = palette.surface
@@ -126,12 +152,12 @@ internal fun LibrarySurface(
 
 @Composable
 internal fun FeaturedHome(
-    scene: FeaturedScene, ready: Boolean, resume: List<ContinueWatching.Entry>,
+    scene: FeaturedScene, ready: Boolean, resume: List<ContinueWatching.Entry>, onTune: () -> Unit,
     onPlay: (MediaGroup, MediaItem) -> Unit, onOpen: (MediaGroup) -> Unit,
     onSection: (LibSection) -> Unit, onSources: () -> Unit, modifier: Modifier,
 ) {
     val data = scene.data
-    if (!ready || data == null || data.spotlight.isEmpty()) {
+    if (!ready || data == null || data.shelves.isEmpty()) {
         Box(modifier, contentAlignment = Alignment.Center) {
             if (!ready || data == null) EmptyState(title = stringResource(R.string.library_loading), loading = true)
             else EmptyState(
@@ -149,7 +175,13 @@ internal fun FeaturedHome(
     LazyColumn(modifier, state = scene.list, contentPadding = PaddingValues(bottom = 48.dp),
         verticalArrangement = Arrangement.spacedBy(22.dp)) {
         item("spotlight") {
-            Spotlight(data.spotlight, scene, onPlay, onOpen)
+            if (data.spotlight.isEmpty()) {
+                Row(Modifier.fillMaxWidth().padding(32.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text(stringResource(R.string.featured_no_unwatched), modifier = Modifier.weight(1f))
+                    Button(onClick = onTune) { Text(stringResource(R.string.featured_tune)) }
+                }
+            } else Spotlight(data.spotlight, scene, onPlay, onOpen, onTune)
         }
         if (resume.isNotEmpty()) item("continue") {
             val entries = resume.take(12)
@@ -223,6 +255,7 @@ private fun FeaturedShelf(
 @Composable
 private fun Spotlight(
     cards: List<MediaGroup>, scene: FeaturedScene, play: (MediaGroup, MediaItem) -> Unit, open: (MediaGroup) -> Unit,
+    onTune: () -> Unit,
 ) {
     val card = scene.card ?: return
     val palette = LocalLibraryPalette.current
@@ -240,6 +273,9 @@ private fun Spotlight(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(painterResource(R.drawable.ic_featured), null, Modifier.size(22.dp), tint = palette.accent)
                 Text(stringResource(R.string.lib_featured_today), color = palette.ink, style = PicoTheme.typography.titleSmall)
+                IconButton(onClick = onTune, colors = secondaryIconButtonColors()) {
+                    Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.featured_tune), Modifier.size(18.dp))
+                }
             }
             Spacer(Modifier.weight(1f))
             Text(card.title, style = PicoTheme.typography.displaySmall.copy(fontSize = if (compact) 34.sp else 44.sp,
